@@ -3,7 +3,7 @@
 A native static-recompilation port of **Power Rangers: Dino Thunder**
 (GameCube, USA, `GRUE78`) built with the TNRP method: the game's PowerPC
 code is lifted ahead of time to C (**[Nimbus Lifter](https://github.com/thebabyhippo303/Nimbus-Lifter)
-Kit 07**) and compiled to a native module, and a GPL-3.0 host supplies guest
+commit `70c9e2c`**) and compiled to a native module, and a GPL-3.0 host supplies guest
 RAM, the Flipper device registers, timing and interrupts, pads, memory card,
 disc and the audio DSP's work. Graphics go only through
 **[Eye of Providence](https://github.com/thebabyhippo303/eye-of-providence)
@@ -36,10 +36,10 @@ the Tyranno Zord in Reefside, collecting Power Cells (the game's "power
 levels have increased"). Not verified yet: a fight (Mesogog's forces were
 not met), saving the mission's progress (the Power Cell run was never
 saved), save states (this host does not have them yet), a game started with
-the launcher's PLAY button, the intro movies on the released Eye of
-Providence 0.1.4 (they need the unreleased change below; with the release
-they are expected to stay black and the game to go on, not yet checked), a
-controller, speaker output, Windows and Android.
+the launcher's PLAY button, a controller, speaker output, Windows and
+Android. The intro movies play on the Eye of Providence 0.1.5 release that
+setup downloads (checked from boot off screen, 2,358 frames, no flashed
+frame).
 
 ## No game code or assets are in this repository
 
@@ -70,7 +70,7 @@ sudo apt-get install build-essential git cmake ninja-build clang-20 python3 pyth
 ## Quick start
 
 ```sh
-# 1. Once: download Eye of Providence 0.1.4 (checksum pinned), build the host,
+# 1. Once: download Eye of Providence 0.1.5 (checksum pinned), build the host,
 #    unpack and check your disc, lift and compile the game (all into ../work).
 scripts/setup.sh "/path/to/your/Dino Thunder disc or archive"
 
@@ -86,7 +86,7 @@ scripts/desktop.py
 | Script | What it does |
 |---|---|
 | `scripts/setup.sh [DISC]` | Checks the tools, gets Eye of Providence, builds the host, stages your disc and lifts the game |
-| `scripts/build_eop.sh` | Downloads the Eye of Providence 0.1.4 release and checks its SHA-256 (`EOP_FROM_SOURCE=1` builds tag v0.1.4 instead) |
+| `scripts/build_eop.sh` | Downloads the Eye of Providence 0.1.5 release and checks its SHA-256 (`EOP_FROM_SOURCE=1` builds tag v0.1.5 instead) |
 | `scripts/build_host.sh` | Builds `build/dt-gc` |
 | `scripts/make_core.sh DISC` | Lifts `main.dol` into one native core at `-O2` |
 | `scripts/run.sh [DISC] [options]` | Plays: checks the disc, builds what is missing, starts `dt-gc` with the core and the renderer |
@@ -236,22 +236,29 @@ Clock started 2026-12-18 19:42:21 CST. Times are from then.
 ## Changes made to Eye of Providence
 
 This game's Bink player decodes each movie frame straight into the XFB from
-the CPU, as on the console, with no GX draws. Eye of Providence 0.1.4 shows
-only pictures the GPU made, so the movies need a renderer change: present a
-CPU-written XFB. That change is committed on Eye of Providence's `main` as
-[`49ef132`](https://github.com/thebabyhippo303/eye-of-providence/commit/49ef132)
-("XFB: show a picture the CPU wrote over a display copy") and is **not in a
-release yet**; it goes into one after the other GameCube ports are replayed
-on it. Until then the movies need a renderer built from that commit
-(`EOP_FROM_SOURCE` builds the release tag, so build `main` yourself and pass
-it with `EOP_LIB`); the released 0.1.4 that setup downloads shows them black.
+the CPU, as on the console, with no GX draws. Eye of Providence 0.1.4 and
+earlier showed only pictures the GPU made, so these movies stayed black.
+Made for this port and released in **Eye of Providence 0.1.5** (tag commit
+`2da1430`), which `scripts/build_eop.sh` downloads and checks:
+
+- [`49ef132`](https://github.com/thebabyhippo303/eye-of-providence/commit/49ef132):
+  a display copy remembers the guest RAM it covers; when the CPU has written
+  a picture there since, that picture is shown, uploaded in time for the
+  same frame.
+- [`1824c61`](https://github.com/thebabyhippo303/eye-of-providence/commit/1824c61):
+  only the copy's own rows count (Cars uses the rows past its copy for other
+  data and flashed green frames).
+- [`2da1430`](https://github.com/thebabyhippo303/eye-of-providence/commit/2da1430):
+  memory still zero is shown black, not green. This game's Bink player draws
+  its first frame from the top down, and two half-drawn frames had flashed
+  green below the drawn rows.
 
 ## License and provenance
 
 The host, scripts, launcher and documents are **GPL-3.0-only** (`LICENSE`).
 The vendored Hashi components keep their MIT notice
-(`third_party/hashi/LICENSE-MIT.txt`). Nimbus Lifter (pinned Kit 07 commit),
-Eye of Providence (0.1.4 release) and the game disc are not bundled and stay
+(`third_party/hashi/LICENSE-MIT.txt`). Nimbus Lifter (pinned commit `70c9e2c`),
+Eye of Providence (0.1.5 release) and the game disc are not bundled and stay
 under their own terms. The host started from the Yu-Gi-Oh! The Falsebound
 Kingdom port, whose lineage goes back through Harvest Moon: A Wonderful
 Life and Super Mario Sunshine to Beyblade VForce; no emulator code is used

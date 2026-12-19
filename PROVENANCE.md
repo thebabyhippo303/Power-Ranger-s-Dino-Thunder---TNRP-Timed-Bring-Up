@@ -14,3 +14,7 @@ Everything in this repository is GPL-3.0-only unless a file says otherwise.
   (Hashi components under MIT in `third_party/hashi`, the DejaVu font for the
   IPL ROM font).
 - Not used: any decompilation of this game.
+
+- **Lifter:** the public Nimbus Lifter at commit `70c9e2c` (pinned in
+  `scripts/make_core.sh`). Until 2026-12-19 this port pinned Kit 07
+  (`c88fc71`); this game needs no known stop, so the lift is the same.
