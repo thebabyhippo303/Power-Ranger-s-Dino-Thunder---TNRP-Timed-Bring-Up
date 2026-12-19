@@ -41,7 +41,9 @@
 #include <dirent.h>
 #include <link.h>
 #include <dlfcn.h>
+#include <fcntl.h>
 #include <sched.h>
+#include <sys/file.h>
 #include <map>
 #include <mutex>
 #include <string>
@@ -3234,6 +3236,10 @@ void hugeram(u8* ram, size_t len) {
 // itself (its SMT sibling stays free), and the renderer's worker threads
 // (sagas-*) run on the efficiency cores, so the guest CPU keeps its top clock.
 // Placement is read from sysfs; a CPU with one class of core is left alone.
+// Each game holds its physical core with a lock file in /dev/shm for its whole
+// life (the kernel lets go when the process ends), so a second game started
+// beside it takes the next fastest free core: two games pinned to one core ran
+// at half speed each (laptop, cpus 1-4 all 4.8 GHz, every game chose cpu 1).
 struct Placement {
     bool active = false;
     cpu_set_t main_set, worker_set;
@@ -3302,16 +3308,33 @@ Placement plan_placement() {
     for (int c : atom) if (c < n) atom_top = std::max(atom_top, khz[c]);
     for (int c : atom) if (c < n && khz[c] * 4 >= atom_top * 3) eff.push_back(c);
     if (eff.empty() || perf.empty()) return p; // one class of core: leave the scheduler alone
-    int best = perf[0];
-    for (int c : perf) if (khz[c] > khz[best]) best = c;
+    std::vector<int> order;
+    for (int c : perf) if (c < n) order.push_back(c);
+    std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return khz[a] > khz[b]; });
+    int best = -1;
+    for (int c : order) {
+        const std::vector<int> sib = cpu_siblings(c);
+        const int core = sib.empty() ? c : *std::min_element(sib.begin(), sib.end());
+        char lock[64];
+        std::snprintf(lock, sizeof lock, "/dev/shm/nimbus-gc-core%d.lock", core);
+        const int fd = open(lock, O_RDWR | O_CREAT | O_CLOEXEC, 0666);
+        if (fd < 0) continue;
+        if (flock(fd, LOCK_EX | LOCK_NB) == 0) { best = c; break; }   // (fd stays open: the core is held until exit)
+        close(fd);
+    }
     CPU_ZERO(&p.main_set);
     CPU_ZERO(&p.worker_set);
-    CPU_SET(best, &p.main_set);
+    if (best >= 0) {
+        CPU_SET(best, &p.main_set);
+    } else {
+        for (int c : order) CPU_SET(c, &p.main_set);
+        std::fprintf(stderr, "dt-gc: every performance core is held by another game: the CPU thread is not pinned\n");
+    }
     for (int c : eff) CPU_SET(c, &p.worker_set);
     p.active = true;
-    std::fprintf(stderr, "dt-gc: CPU thread on cpu %d (%u MHz, sibling kept free), %zu renderer cores\n", best,
-                 khz[best] / 1000, eff.size());
-    (void)cpu_siblings;
+    if (best >= 0)
+        std::fprintf(stderr, "dt-gc: CPU thread on cpu %d (%u MHz, sibling kept free), %zu renderer cores\n", best,
+                     khz[best] / 1000, eff.size());
     return p;
 }
 // Place the main thread once and each renderer worker as it appears.
