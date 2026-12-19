@@ -36,8 +36,9 @@ the Tyranno Zord in Reefside, collecting Power Cells (the game's "power
 levels have increased"); on the 0.1.5 release, Play Adventure resumed from the
 card, the Tyranno Zord walked through Reefside at night toward the Red
 Mission Beacon (the game's tar rule, "Your Zord can't jump while in tar",
-and a power pylon knocked down on the way); the Owner counted this as the
-first level playable (radio #3167). Not verified yet: a fight (Mesogog's forces were
+and a power pylon knocked down on the way). Play stopped there on the
+Owner's word: "move on from dino it's taking too long to reach fight I'll
+consider that good enough for this part" (radio #3167). Not verified yet: a fight (Mesogog's forces were
 not met), saving the mission's progress (the Power Cell run was never
 saved), save states (this host does not have them yet), a game started with
 the launcher's PLAY button, a controller, speaker output, Windows and
