@@ -39,7 +39,7 @@ Mission Beacon (the game's tar rule, "Your Zord can't jump while in tar",
 and a power pylon knocked down on the way). Play stopped there, before the
 first fight. Not verified yet: a fight (Mesogog's forces were
 not met), saving the mission's progress (the Power Cell run was never
-saved), save states (this host does not have them yet), a game started with
+saved), a game started with
 the launcher's PLAY button, a controller, speaker output, Windows and
 Android. The intro movies play on the Eye of Providence 0.1.5 release that
 setup downloads (checked from boot off screen, 2,358 frames, no flashed
@@ -131,6 +131,7 @@ The port's key table (the launcher's **Controls**):
 | `I` `J` `K` `L` | C-stick |
 | `T` `F` `G` `H` | D-pad |
 | `Return` | Start |
+| `F5` / `F7` | Save state / load the newest state |
 | `F1` / `F3` / `F11` | Renderer menu / performance overlay / full screen |
 
 The game draws its buttons as glyphs. From its own text: the confirm button
@@ -139,6 +140,17 @@ the Air Jump); the C-stick turns in menus; other prompts name the Dino Blast
 and the Ground Stomp. Which pad button each of those glyphs is has not been
 proven yet, so this README does not guess. A controller works as player 1
 through the renderer's SDL3 input; bind buttons in F1 → Controls.
+
+## Save states
+
+**F5** saves a state and **F7** loads the newest one; the F1 menu's Save and
+Load do the same. States are `*.dtstate` files in `../work/states`
+(`--state-dir DIR` puts them elsewhere), and `--load-state FILE` starts the
+game from one. A state holds the whole machine (CPU registers, main RAM,
+ARAM, every device the host models, the Direct GX gather state and the GX
+register file); the memory card is never part of a state. A state belongs
+to one lift of the game; another is refused with the reason. Checked in the
+attract demo: F5, the demo flew on, F7 put it back at the saved moment.
 
 ## Status
 
