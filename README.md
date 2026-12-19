@@ -238,10 +238,13 @@ Clock started 2026-12-18 19:42:21 CST. Times are from then.
 This game's Bink player decodes each movie frame straight into the XFB from
 the CPU, as on the console, with no GX draws. Eye of Providence 0.1.4 shows
 only pictures the GPU made, so the movies need a renderer change: present a
-CPU-written XFB. That change is local and **not released yet**; it will be
-released in Eye of Providence after the other GameCube ports are replayed on
-it. Until then the movies need a renderer built with it (`EOP_LIB`), and the
-released 0.1.4 that setup downloads is expected to show them black.
+CPU-written XFB. That change is committed on Eye of Providence's `main` as
+[`49ef132`](https://github.com/thebabyhippo303/eye-of-providence/commit/49ef132)
+("XFB: show a picture the CPU wrote over a display copy") and is **not in a
+release yet**; it goes into one after the other GameCube ports are replayed
+on it. Until then the movies need a renderer built from that commit
+(`EOP_FROM_SOURCE` builds the release tag, so build `main` yourself and pass
+it with `EOP_LIB`); the released 0.1.4 that setup downloads shows them black.
 
 ## License and provenance
 
