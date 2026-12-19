@@ -530,7 +530,7 @@ struct Machine {
     u32 pi_cause = 0;
     u32 pi_mask = 0;
     static constexpr u32 PI_DI = 0x0004, PI_SI = 0x0008, PI_EXI = 0x0010, PI_AI = 0x0020;
-    static constexpr u32 PI_DSP = 0x0040, PI_VI = 0x0100, PI_GP_TOKEN = 0x0200, PI_GP_FINISH = 0x0400;
+    static constexpr u32 PI_DSP = 0x0040, PI_VI = 0x0100, PI_GP_TOKEN = 0x0200, PI_GP_FINISH = 0x0400, PI_CP = 0x0800;
     void pi_set(u32 bit, bool on) {
         if (on) pi_cause |= bit;
         else pi_cause &= ~bit;
@@ -552,6 +552,14 @@ struct Machine {
     std::vector<u8> gp_acc;        // an open draw's bytes that outgrew the core buffer, in order
     u64 lift_draws = 0, lift_spills = 0;
     u32 cp_base = 0, cp_end = 0, cp_wptr = 0, cp_rptr = 0;
+    // The FIFO write pointer moves with the typed stream: cp_wptr was the pointer at stream position cp_pos0
+    // (the stream's FIFO-equivalent bytes, NimbusGxStream::fifo_pos), set whenever the game writes it.
+    u64 cp_pos0 = 0;
+    // CP breakpoint (GXEnableBreakPt): the GP stops reading at a FIFO address. It is mapped to a stream position
+    // by its distance behind the write pointer; the GP here is reached at once, so the breakpoint is reached as
+    // soon as the stream has passed that position (CP status bit 4, and the CP interrupt when CP_CTRL enables it).
+    bool bp_active = false;
+    u64 bp_offset = 0;
     bool cp_active = false;
     u16 pe_token = 0;
     u16 pe_ctrl = 0;              // PE 0x0A: b0/b1 token/finish int enable, b2/b3 token/finish int status
@@ -1233,15 +1241,20 @@ void dsp_mail_from_cpu(Machine& m, u32 mail) {
                 // The uploaded microcode, by its fingerprint: only the ones whose
                 // command protocol the host has been checked against. JAudio (Super
                 // Mario Sunshine's jdsp[], 7,392 bytes); AX as Yu-Gi-Oh! The Falsebound
-                // Kingdom uploads it (0x1F20 bytes) and as Harvest Moon: A Wonderful
-                // Life does (0x19E0 bytes). Anything else is a loud stop that names
-                // its fingerprint, never AX by default.
+                // Kingdom uploads it (0x1F20 bytes), as Harvest Moon: A Wonderful
+                // Life does (0x19E0 bytes) and as this game does (0x1EC0 bytes, AX
+                // library of Dec 2 2003: its command lists go through the same
+                // frame, which stops loudly on any command it does not know, and a
+                // voice that turns on the newer low-pass block stops it too).
+                // Anything else is a loud stop that names its fingerprint, never AX
+                // by default.
                 u64 h = 0xcbf29ce484222325ull;
                 const u32 a = m.rom_ucode_addr & 0x01FFFFFFu, n = m.rom_ucode_len;
                 if (u64(a) + n <= kRamSize)
                     for (u32 i = 0; i < n; ++i) h = (h ^ m.ram[a + i]) * 0x100000001b3ull;
                 const bool jaudio = n == 0x1CE0 && h == 0x598CD1528550A1E3ull;
-                const bool ax = (n == 0x1F20 && h == 0x78B0D72937588197ull) || (n == 0x19E0 && h == 0x22F550C4A656EDE8ull);
+                const bool ax = (n == 0x1F20 && h == 0x78B0D72937588197ull) || (n == 0x19E0 && h == 0x22F550C4A656EDE8ull) ||
+                                (n == 0x1EC0 && h == 0xDF45D3DC67675988ull);
                 std::fprintf(stderr, "dt-gc: DSP microcode %08x+%x fnv %016llx: %s\n", a, n, (unsigned long long)h,
                              jaudio ? "JAudio" : ax ? "AX" : "unrecognised");
                 if (!jaudio && !ax) m.loud_stop("unrecognised DSP microcode (its fnv above): no handler", n);
@@ -1800,6 +1813,37 @@ void si_poll(Machine& m) {
     }
 }
 
+// ---------------------------------------------------------- CP FIFO pointers and breakpoint
+u64 gx_pos(const Machine& m) { const tnrp::NimbusGxStream* s = m.eop.gx_stream(); return s ? s->fifo_pos : 0; }
+u32 fifo_size(const Machine& m) { return m.cp_end >= m.cp_base ? m.cp_end - m.cp_base + 32u : 32u; }
+// The write pointer now: where the game set it, advanced by the stream written since, wrapping inside the FIFO.
+u32 cp_write_ptr(const Machine& m) {
+    if (!m.cp_active) return m.cp_wptr;
+    const u32 size = fifo_size(m);
+    const u32 from = (m.cp_wptr - m.cp_base) % size;
+    return m.cp_base + u32((u64(from) + (gx_pos(m) - m.cp_pos0)) % size) / 32u * 32u;
+}
+void cp_set_wptr(Machine& m, u32 w) { m.cp_wptr = w; m.cp_pos0 = gx_pos(m); }
+bool cp_at_breakpoint(const Machine& m) { return m.bp_active && gx_pos(m) >= m.bp_offset; }
+u32 cp_bp_addr(const Machine& m) { return ((u32(m.mmio[0x3E / 2]) << 16) | m.mmio[0x3C / 2]) & 0x3FFFFFE0u; }
+// The read pointer: the write pointer, or the breakpoint while the stream has not reached it.
+u32 cp_read_ptr(const Machine& m) { return m.bp_active && !cp_at_breakpoint(m) ? cp_bp_addr(m) : cp_write_ptr(m); }
+void cp_update_irq(Machine& m) { m.pi_set(Machine::PI_CP, cp_at_breakpoint(m) && (m.mmio[0x02 / 2] & 0x20)); }
+void cp_update_breakpoint(Machine& m) {
+    m.bp_active = (m.mmio[0x02 / 2] & 0x2) != 0;
+    if (m.bp_active) {
+        const u32 size = fifo_size(m), bp = cp_bp_addr(m), w = cp_write_ptr(m) & 0x3FFFFFE0u;
+        const u32 dist = (w >= bp ? w - bp : w + size - bp) % size;
+        const u64 pos = gx_pos(m);
+        m.bp_offset = pos >= dist ? pos - dist : 0;
+    }
+    if (BENV("DT_TRACE_BP"))
+        std::fprintf(stderr, "[bp] t=%.4f ctrl=%04x bp=%08x wptr=%08x active=%d bp_off=%llu pos=%llu pc=%08x lr=%08x\n",
+                     double(m.now) / double(kCpuHz), m.mmio[0x02 / 2], cp_bp_addr(m), cp_write_ptr(m), m.bp_active,
+                     (unsigned long long)m.bp_offset, (unsigned long long)gx_pos(m), m.cpu.pc, m.cpu.lr);
+    cp_update_irq(m);
+}
+
 // ---------------------------------------------------------- MMIO core
 void pe_update_irq(Machine& m) {
     m.pi_set(Machine::PI_GP_TOKEN, (m.pe_ctrl & 0x5) == 0x5);
@@ -1869,17 +1913,21 @@ u16 mmio_read16(Machine& m, u32 addr) {
     switch (page) {
     case 0x0000: { // CP
         const u32 o = off & 0x7E;
-        if (o == 0x00) return u16(0x000E | (m.cp_rptr == m.cp_wptr ? 0x10 : 0)); // idle + breakpoint
+        if (o == 0x00 || (o >= 0x30 && o <= 0x3A)) gx_flush(m); // the pointers follow the stream written so far
+        if (o == 0x00) return u16(0x000E | (cp_at_breakpoint(m) ? 0x10 : 0)); // underflow, read idle, cmd idle, breakpoint
         if (o == 0x30 || o == 0x32) {
-            const u32 d = m.cp_wptr >= m.cp_rptr ? m.cp_wptr - m.cp_rptr : (m.cp_end - m.cp_rptr) + (m.cp_wptr - m.cp_base);
+            const u32 w = cp_write_ptr(m), r = cp_read_ptr(m);
+            const u32 d = (w >= r ? w - r : w + fifo_size(m) - r) % fifo_size(m);
             return u16(o == 0x30 ? (d & 0xFFFF) : (d >> 16));
         }
-        if (o == 0x34) return u16(m.cp_wptr & 0xFFFF);
-        if (o == 0x36) return u16(m.cp_wptr >> 16);
-        if (o == 0x38) return u16(m.cp_rptr & 0xFFFF);
-        if (o == 0x3A) return u16(m.cp_rptr >> 16);
-        if (o == 0x3C) return u16(m.cp_base & 0xFFFF);
-        if (o == 0x3E) return u16(m.cp_base >> 16);
+        if (o == 0x34) return u16(cp_write_ptr(m) & 0xFFFF);
+        if (o == 0x36) return u16(cp_write_ptr(m) >> 16);
+        if (o == 0x38) return u16(cp_read_ptr(m) & 0xFFFF);
+        if (o == 0x3A) return u16(cp_read_ptr(m) >> 16);
+        if (o == 0x20) return u16(m.cp_base & 0xFFFF);
+        if (o == 0x22) return u16(m.cp_base >> 16);
+        if (o == 0x24) return u16(m.cp_end & 0xFFFF);
+        if (o == 0x26) return u16(m.cp_end >> 16);
         return m.mmio[addr / 2];
     }
     case 0x1000: { // PE (GX pixel engine)
@@ -1910,8 +1958,8 @@ u16 mmio_read16(Machine& m, u32 addr) {
         if (off == 0x0E) return u16(m.cp_base & 0xFFFF);
         if (off == 0x10) return u16(m.cp_end >> 16);
         if (off == 0x12) return u16(m.cp_end & 0xFFFF);
-        if (off == 0x14) return u16(m.cp_wptr >> 16);
-        if (off == 0x16) return u16(m.cp_wptr & 0xFFFF);
+        if (off == 0x14) { gx_flush(m); return u16(cp_write_ptr(m) >> 16); }
+        if (off == 0x16) { gx_flush(m); return u16(cp_write_ptr(m) & 0xFFFF); }
         return m.mmio[addr / 2];
     case 0x4000: // MI
         return 0;
@@ -2004,17 +2052,18 @@ void mmio_write16(Machine& m, u32 addr, u16 v) {
     case 0x0000: { // CP
         const u32 o = off & 0x7E;
         if (o <= 0x02) gx_flush(m); // link/control change: finish the old stream segment first
-        if (o == 0x3C) m.cp_base = (m.cp_base & 0xFFFF0000u) | v;
-        if (o == 0x3E) m.cp_base = (m.cp_base & 0xFFFF) | (u32(v) << 16);
-        if (o == 0x34) m.cp_wptr = (m.cp_wptr & 0xFFFF0000u) | v;
-        if (o == 0x36) m.cp_wptr = (m.cp_wptr & 0xFFFF) | (u32(v) << 16);
+        // CP FIFO registers (GXSetGPFifo): base 0x20, end 0x24, write pointer 0x34, read pointer 0x38, breakpoint
+        // 0x3C (kept in mmio); 32-bit values written as low half then high half.
+        if (o == 0x20) m.cp_base = (m.cp_base & 0xFFFF0000u) | v;
+        if (o == 0x22) m.cp_base = (m.cp_base & 0xFFFF) | (u32(v) << 16);
+        if (o == 0x24) m.cp_end = (m.cp_end & 0xFFFF0000u) | v;
+        if (o == 0x26) m.cp_end = (m.cp_end & 0xFFFF) | (u32(v) << 16);
+        if (o == 0x34) cp_set_wptr(m, (m.cp_wptr & 0xFFFF0000u) | v);
+        if (o == 0x36) cp_set_wptr(m, (m.cp_wptr & 0xFFFF) | (u32(v) << 16));
         if (o == 0x38) m.cp_rptr = (m.cp_rptr & 0xFFFF0000u) | v;
         if (o == 0x3A) m.cp_rptr = (m.cp_rptr & 0xFFFF) | (u32(v) << 16);
-        if (o == 0x0C) m.cp_base = (m.cp_base & 0xFFFF0000u) | v; // some SDKs use the base at 0x0C
-        if (o == 0x0E) m.cp_base = (m.cp_base & 0xFFFF) | (u32(v) << 16);
-        if (o == 0x10) m.cp_end = (m.cp_end & 0xFFFF0000u) | v;
-        if (o == 0x12) m.cp_end = (m.cp_end & 0xFFFF) | (u32(v) << 16);
         m.cp_active = m.cp_base != 0 && m.cp_end > m.cp_base;
+        if (o == 0x02 || o == 0x3C || o == 0x3E) cp_update_breakpoint(m);
         break;
     }
     case 0x1000: { // PE
@@ -2049,8 +2098,8 @@ void mmio_write16(Machine& m, u32 addr, u16 v) {
         if (off == 0x0E) m.cp_base = (m.cp_base & 0xFFFF0000u) | v;
         if (off == 0x10) m.cp_end = (m.cp_end & 0xFFFF) | (u32(v) << 16);
         if (off == 0x12) m.cp_end = (m.cp_end & 0xFFFF0000u) | v;
-        if (off == 0x14) m.cp_wptr = (m.cp_wptr & 0xFFFF) | (u32(v) << 16);
-        if (off == 0x16) m.cp_wptr = (m.cp_wptr & 0xFFFF0000u) | v;
+        if (off == 0x14) cp_set_wptr(m, (m.cp_wptr & 0xFFFF) | (u32(v) << 16));
+        if (off == 0x16) cp_set_wptr(m, (m.cp_wptr & 0xFFFF0000u) | v);
         m.cp_active = m.cp_base != 0 && m.cp_end > m.cp_base;
         break;
     case 0x5000: // DSP / ARAM / AI DMA
@@ -3688,6 +3737,7 @@ int main(int argc, char** argv) {
         m.cpu.timebase = m.tb_base + m.now / kTbRatio;        // timebase runs at CPU/12
         gx_flush(m);  // the slice's typed records reach the renderer
         pe_poll(m);
+        cp_update_irq(m); // a breakpoint the stream has now reached
         if (BENV("DT_TRACE_SLICE"))
             std::fprintf(stderr, "[slice] t=%.4f pc=%08x lr=%08x r3=%08x r4=%08x r5=%08x r31=%08x\n",
                          double(m.now) / double(kCpuHz), m.cpu.pc, m.cpu.lr, m.cpu.gpr[3], m.cpu.gpr[4], m.cpu.gpr[5],

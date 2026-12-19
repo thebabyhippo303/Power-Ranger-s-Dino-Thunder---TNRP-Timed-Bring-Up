@@ -24,3 +24,26 @@
   `Arena : 0x804433c0 - 0x817fbd80` with this disc's apploader (Nov 27 2003);
   the host's FST/ArenaHi rule gives 0x817fbd80 for this disc's FST maximum
   (0x4266). No change needed.
+- Lift on the build desktop (Kit 07 `c88fc71`, `-O2`, 16 jobs, 756 s):
+  11,297 guest functions, one core `GRUE78.so` (SHA-256 `d4c37375…`).
+- First boot stops loudly on the DSP microcode: an AX the host had not
+  seen (0x1EC0 bytes, fnv `df45d3dc…`, AX library Dec 2 2003). The host now
+  accepts only microcodes by fingerprint (before: anything not JAudio was
+  taken for AX). This one is accepted; its parameter blocks are 0xF4 bytes,
+  read by the frame at the same offsets as before (checked from dumped
+  blocks, `DT_TRACE_AXPB`), and a voice that turns on the newer low-pass
+  block (PB+0xBA) stops loudly (not applied yet).
+- The game then waits forever: it paces its ring of frames with GP FIFO
+  breakpoints (`GXEnableBreakPt`, CP 0x3C/0x3E and CP_CTRL bits 1 and 5;
+  the callback frees a frame and wakes the drawing thread). The host now
+  keeps the FIFO write and read pointers in step with the typed stream
+  (no FIFO bytes exist), maps a breakpoint to a stream position, reports it
+  in CP status and raises the CP interrupt. The CP register map was wrong
+  (0x3C/0x3E were taken as the FIFO base): base 0x20, end 0x24.
+- Then the intro movies run (sound mixes, two looping PCM16 voices at
+  48 kHz) but the screen stays black: the game's Bink player decodes each
+  frame straight into the XFB from the CPU, as on the console. Eye of
+  Providence changes (local, not released): see "Changes made to Eye of
+  Providence" in the README.
+- 20:23 first picture (the legal screen), the intro movies, the Main Menu at
+  60 FPS.
