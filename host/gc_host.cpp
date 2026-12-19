@@ -1230,15 +1230,21 @@ void dsp_mail_from_cpu(Machine& m, u32 mail) {
             if (m.rom_param == 0x80F3A002u) m.rom_ucode_len = mail & 0xFFFF;
             if (m.rom_param == 0x80F3D001u) {
                 m.rom_param = 0;
-                // The uploaded microcode, by its fingerprint: JAudio (Super Mario
-                // Sunshine's jdsp[], 7,392 bytes) or AX (everything else so far).
+                // The uploaded microcode, by its fingerprint: only the ones whose
+                // command protocol the host has been checked against. JAudio (Super
+                // Mario Sunshine's jdsp[], 7,392 bytes); AX as Yu-Gi-Oh! The Falsebound
+                // Kingdom uploads it (0x1F20 bytes) and as Harvest Moon: A Wonderful
+                // Life does (0x19E0 bytes). Anything else is a loud stop that names
+                // its fingerprint, never AX by default.
                 u64 h = 0xcbf29ce484222325ull;
                 const u32 a = m.rom_ucode_addr & 0x01FFFFFFu, n = m.rom_ucode_len;
                 if (u64(a) + n <= kRamSize)
                     for (u32 i = 0; i < n; ++i) h = (h ^ m.ram[a + i]) * 0x100000001b3ull;
                 const bool jaudio = n == 0x1CE0 && h == 0x598CD1528550A1E3ull;
+                const bool ax = (n == 0x1F20 && h == 0x78B0D72937588197ull) || (n == 0x19E0 && h == 0x22F550C4A656EDE8ull);
                 std::fprintf(stderr, "dt-gc: DSP microcode %08x+%x fnv %016llx: %s\n", a, n, (unsigned long long)h,
-                             jaudio ? "JAudio" : "AX");
+                             jaudio ? "JAudio" : ax ? "AX" : "unrecognised");
+                if (!jaudio && !ax) m.loud_stop("unrecognised DSP microcode (its fnv above): no handler", n);
                 dsp_set_ucode(m, jaudio ? 4 : 3);
                 return;
             }

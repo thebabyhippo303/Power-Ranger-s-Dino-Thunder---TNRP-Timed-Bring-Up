@@ -35,21 +35,20 @@ SCALES = [(1, "1x  640 x 480 (original)"), (2, "2x  1280 x 960"), (3, "3x  1920 
           (4, "4x  2560 x 1920"), (5, "5x  3200 x 2400"), (6, "6x  3840 x 2880")]
 CONTROLS = [
     ("Keyboard", "GameCube"),
-    ("Arrow keys", "Control stick  (move the cursor, choose)"),
-    ("X", "A  (confirm, command, attack)"),
-    ("Z", "B  (cancel, back)"),
-    ("C / S", "X / Y  (item / info)"),
-    ("D", "Z  (save on the campaign map, icon mode)"),
-    ("Q / W", "L / R  (escape / defend in battle)"),
-    ("I / J / K / L", "C-stick  (camera)"),
+    ("Arrow keys", "Control stick"),
+    ("X", "A"),
+    ("Z", "B"),
+    ("C / S", "X / Y"),
+    ("D", "Z"),
+    ("Q / W", "L / R"),
+    ("I / J / K / L", "C-stick"),
     ("T / F / G / H", "D-pad"),
-    ("Return", "Start  (start battle, skip)"),
+    ("Return", "Start"),
     ("F1 / Escape", "Renderer menu: video, audio, controls, saves"),
     ("F3", "Performance overlay"),
     ("F11", "Full screen"),
 ]
-LAUNCH_TIP = ("On the campaign map, Start begins the battle and Z saves to the memory card. In battle, A attacks "
-              "with the highlighted monster. A controller works too.")
+LAUNCH_TIP = "Keys follow the GameCube pad (Controls lists them). A controller works too."
 
 
 def load_settings():
