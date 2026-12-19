@@ -41,9 +41,9 @@ first fight. Not verified yet: a fight (Mesogog's forces were
 not met), saving the mission's progress (the Power Cell run was never
 saved), a game started with
 the launcher's PLAY button, a controller, speaker output, Windows and
-Android. The intro movies play on the Eye of Providence 0.1.5 release that
-setup downloads (checked from boot off screen, 2,358 frames, no flashed
-frame).
+Android. The intro movies play on the Eye of Providence 0.1.5 release (checked
+from boot off screen, 2,358 frames, no flashed frame); setup now downloads
+0.1.6, on which this game was not re-run.
 
 ## No game code or assets are in this repository
 
@@ -90,7 +90,7 @@ scripts/desktop.py
 | Script | What it does |
 |---|---|
 | `scripts/setup.sh [DISC]` | Checks the tools, gets Eye of Providence, builds the host, stages your disc and lifts the game |
-| `scripts/build_eop.sh` | Downloads the Eye of Providence 0.1.5 release and checks its SHA-256 (`EOP_FROM_SOURCE=1` builds tag v0.1.5 instead) |
+| `scripts/build_eop.sh` | Downloads the Eye of Providence 0.1.6 release and checks its SHA-256 (`EOP_FROM_SOURCE=1` builds tag v0.1.6 instead) |
 | `scripts/build_host.sh` | Builds `build/dt-gc` |
 | `scripts/make_core.sh DISC` | Lifts `main.dol` into one native core at `-O2` |
 | `scripts/run.sh [DISC] [options]` | Plays: checks the disc, builds what is missing, starts `dt-gc` with the core and the renderer |
@@ -255,7 +255,7 @@ This game's Bink player decodes each movie frame straight into the XFB from
 the CPU, as on the console, with no GX draws. Eye of Providence 0.1.4 and
 earlier showed only pictures the GPU made, so these movies stayed black.
 Made for this port and released in **Eye of Providence 0.1.5** (tag commit
-`2da1430`), which `scripts/build_eop.sh` downloads and checks:
+`2da1430`); `scripts/build_eop.sh` now downloads and checks 0.1.6, which carries them:
 
 - [`49ef132`](https://github.com/thebabyhippo303/eye-of-providence/commit/49ef132):
   a display copy remembers the guest RAM it covers; when the CPU has written
