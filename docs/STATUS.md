@@ -47,3 +47,22 @@
   Providence" in the README.
 - 20:23 first picture (the legal screen), the intro movies, the Main Menu at
   60 FPS.
+- 20:27-20:37 Mission 1 from the Main Menu: "Are you ready to start
+  Mission 1?", the briefing ("Mesogog's forces will be looking for us"),
+  then in control of the Tyranno Zord in Reefside at night (60 FPS, dips in
+  heavier stretches). No fight reached; the run was not saved.
+- 21:54-22:05 Mission 1 again: Power Cells taken ("Great! Tyranno's power
+  levels have increased"). The overlay showed 25-45 FPS with Speed 47-88% in
+  heavier stretches. Not saved; no fight reached.
+- 22:12 one CPU core per game: a lock in /dev/shm, so a second running port
+  takes the next free core (seen holding core 1; the hand-off to a second
+  game not yet exercised).
+
+## 2026-12-19
+
+- 00:24 `lift/dgx.json` names the symbols file only (no machine path).
+- 00:40 the Eye of Providence 0.1.4 release downloaded by `build_eop.sh`
+  (until now runs used a local build carrying the unreleased XFB change for
+  the Bink movies). The launcher's lift line and the script comments no
+  longer speak of REL modules (none on this disc). README rewritten in the
+  template's structure.
