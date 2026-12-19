@@ -33,7 +33,11 @@ screen; the intro movies (the game's own Bink player writes each frame into
 the XFB from the CPU, see "Changes made to Eye of Providence"); the title
 and the Main Menu at 60 FPS; Mission 1's prompt and briefing; in control of
 the Tyranno Zord in Reefside, collecting Power Cells (the game's "power
-levels have increased"). Not verified yet: a fight (Mesogog's forces were
+levels have increased"); on the 0.1.5 release, Play Adventure resumed from the
+card, the Tyranno Zord walked through Reefside at night toward the Red
+Mission Beacon (the game's tar rule, "Your Zord can't jump while in tar",
+and a power pylon knocked down on the way); the Owner counted this as the
+first level playable (radio #3167). Not verified yet: a fight (Mesogog's forces were
 not met), saving the mission's progress (the Power Cell run was never
 saved), save states (this host does not have them yet), a game started with
 the launcher's PLAY button, a controller, speaker output, Windows and
