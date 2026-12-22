@@ -1,0 +1,43 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Power Rangers: Dino Thunder",
+  "wikidata": "Q11888796",
+  "system": "GameCube",
+  "type": "recomp",
+  "original": {
+    "region": "USA",
+    "serial": "GRUE78"
+  },
+  "project": "Power Rangers: Dino Thunder Recomp",
+  "status": "in-progress",
+  "targets": [
+    "Linux"
+  ],
+  "toolchain": [
+    "Nimbus Lifter",
+    "Eye of Providence"
+  ],
+  "approach": "Ahead-of-time PowerPC-to-C static recompilation with clean GPL-3.0 GameCube host and Eye of Providence Direct GX Vulkan renderer",
+  "maintainers": [
+    {
+      "name": "thebabyhippo303",
+      "link": "https://github.com/thebabyhippo303"
+    },
+    {
+      "name": "Animorph Allocations",
+      "link": "https://nimbusrecomp.org/"
+    }
+  ],
+  "links": [
+    {
+      "label": "Website",
+      "url": "https://nimbusrecomp.org/"
+    }
+  ],
+  "tags": [
+    "vulkan",
+    "direct-gx",
+    "bring-up"
+  ],
+  "notes": "Timed Linux bring-up verified through Bink intro movies, menus at 60 FPS, memory card resume, and live Mission 1 Tyranno Zord control collecting Power Cells in Reefside. Combat, Windows, and Android support pending. Bring your own USA disc."
+}
