@@ -1,28 +1,39 @@
 # Provenance
 
-Everything in this repository is GPL-3.0-only unless a file says otherwise.
+## Game input (not in this repository)
 
-## Started from
+- Power Rangers Dino Thunder, GameCube `GRUE78`, SHA-256 of `main.dol`: `06f94eea5f8341049ac4d3b3aeb8f74206653458f42c3974b6415ba44d543fe9`
 
-- **Yu-Gi-Oh! The Falsebound Kingdom GameCube port** (same owner,
-  GPL-3.0-only), https://github.com/thebabyhippo303/Yu-Gi-Oh-The-Falsebound-Kingdom-Timed-Bring-Up
-  at `c73687c`: the host (`host/`), scripts, launcher, tests and build files,
-  renamed (`dt-gc`, `DT_*` switches) and adapted to this game (disc ID,
-  `main.dol` digest). Its own provenance carries over with the files: it
-  started from the Harvest Moon: A Wonderful Life port, which started from the
-  Super Mario Sunshine port, which started from the Beyblade VForce port
-  (Hashi components in `third_party/hashi`, the DejaVu font for the
-  IPL ROM font).
-- Not used: any decompilation of this game.
+`build.py` checks the game ID and `main.dol` before it uses a disc.
 
-- **Lifter:** the public Nimbus Lifter at commit `70c9e2c` (pinned in
-  `scripts/make_core.sh`). Until 2026-12-19 this port pinned Kit 07
-  (`c88fc71`); this game needs no known stop, so the lift is the same.
+## Finished programs, version 0.1.0
 
-## Hashi
+| System | File | SHA-256 |
+| :--- | :--- | :--- |
+| Linux x86-64 | `power-rangers-dino-thunder-grue78-linux-x86_64.run` | `bc3626b03599675dae01766c2a490b95eaba1d2e5cc3517e1475c99f775809e0` |
+| Windows x64 | `power-rangers-dino-thunder-grue78-windows-x86_64.exe` | `99e46dcfce1588a6ddddf94519cee19cfcfadd5bfee53cafe13744acad4a33ea` |
+| Android arm64 | `power-rangers-dino-thunder-grue78-android-arm64.apk` | `6ca50f560af4703f42349c904e6832cec32841e4e5fb3c0c0455f2a6691fbaa3` |
 
-`third_party/hashi` holds Hashi components (`gc-dev`: memory card, DTK, SRAM;
-`gc-cheats`). Upstream, https://github.com/thebabyhippo303/hashi-lib, is now
-licensed GPL-3.0 (its `LICENSE` at `5759a7031c9cbeef36b8af0333ca1bca4ca06981`,
-copied to `third_party/hashi/LICENSE`); its source files still carry the MIT SPDX
-header they had, as the copies here do.
+These record how the programs were made. They don't say how far the game has been played.
+
+## Parts fetched when building
+
+| Part | Source | Revision |
+| :--- | :--- | :--- |
+| Host | https://github.com/thebabyhippo303/Kami-No-Shinden | `9e01e422b768555d38527932767de7668082ea2d` |
+| Renderer | https://github.com/thebabyhippo303/eye-of-providence | `v0.1.19` |
+| Lifter | https://github.com/thebabyhippo303/Nimbus-Lifter | `3afce85e80091062fe991789825548c9d95c1408` |
+| SDL 3.4.10 | https://github.com/libsdl-org/SDL | `12b34280415ec8418c864408b93d008a20a6530687ee613d60bfbd20411f2785` (archive SHA-256) |
+
+## Third-party files in this repository
+
+| File | What it is | License |
+| :--- | :--- | :--- |
+| `launcher/src/stb_truetype.h` | Font drawing, by Sean Barrett | MIT or Unlicense |
+| `launcher/src/tnrp_fonts.inc` | The Lato font, by Łukasz Dziedzic | OFL-1.1 |
+| `launcher/import/src/launcher/vendor/zstd` | zstd, for compressed discs and the program's own package, by Meta Platforms, Inc. and affiliates | BSD-3-Clause |
+| `launcher/import/src/launcher/vendor/lzma` | LZMA SDK, for 7z archives and compressed discs, by Igor Pavlov | LZMA-SDK-9.22 |
+| `launcher/import/src/launcher/vendor/bzip2` | bzip2, for compressed discs, by Julian R Seward | bzip2-1.0.6 |
+| `launcher/import/src/third_party/unrar` | UnRAR 7.3.2, opens RAR archives. It may not be used to make a RAR archiver, by Alexander Roshal | LicenseRef-UnRAR |
+
+The icons are drawn by a program from the game's name and code. They contain no game art.

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name" translatable="false">Power Rangers Dino Thunder</string>
+  <string name="shader_seed_digest" translatable="false" />
+  <string name="eop_version" translatable="false">v0.1.19</string>
+  <string name="kami_version" translatable="false">main @ 9e01e42</string>
+  <string-array name="game_ids" translatable="false">
+    <item>GRUE78</item>
+  </string-array>
+  <string-array name="game_titles" translatable="false">
+    <item>Power Rangers Dino Thunder</item>
+  </string-array>
+  <string-array name="game_dols" translatable="false">
+    <item>06f94eea5f8341049ac4d3b3aeb8f74206653458f42c3974b6415ba44d543fe9</item>
+  </string-array>
+  <string-array name="game_rels" translatable="false">
+    <item />
+  </string-array>
+  <string-array name="game_idles" translatable="false">
+    <item />
+  </string-array>
+  <string-array name="game_shader_seeds" translatable="false">
+    <item />
+  </string-array>
+  <integer-array name="game_fps" translatable="false">
+    <item>0</item>
+  </integer-array>
+</resources>

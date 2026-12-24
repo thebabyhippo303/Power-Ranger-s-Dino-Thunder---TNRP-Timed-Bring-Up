@@ -1,0 +1,42 @@
+{
+  "host": {
+    "repo": "thebabyhippo303/Kami-No-Shinden",
+    "version": "main @ 9e01e42",
+    "commit": "9e01e422b768555d38527932767de7668082ea2d",
+    "tree_sha256": "a0b5a7edd37e381bf87a505b36a2dc44c28a26bfc97e7834dc889450f755d6a3"
+  },
+  "renderer": {
+    "repo": "thebabyhippo303/eye-of-providence",
+    "version": "v0.1.19",
+    "assets": {
+      "linux": {
+        "name": "eye-of-providence-0.1.19-linux-x86_64.tar.gz",
+        "sha256": "4cb076c0cf753b44d931badb31626acf3fab2c2f019bedf735ef4248e5b46cee"
+      },
+      "windows": {
+        "name": "eye-of-providence-0.1.19-windows-x86_64.zip",
+        "sha256": "14b0fed2801e880f0e7b6b5129b06c372c56dd83c6172750caf53d4da38a32d4"
+      },
+      "android": {
+        "name": "eye-of-providence-0.1.19-android-arm64.zip",
+        "sha256": "1cbc5d08297a7f46cf5b18198e7e551fb88eb069241374176f1b759b25f330d9"
+      }
+    },
+    "asset_patterns": {
+      "linux": "linux.*x86_64.*\\.(?:tar\\.gz|tgz)$",
+      "windows": "windows.*x86_64.*\\.zip$",
+      "android": "android.*arm64.*\\.zip$"
+    }
+  },
+  "lifter": {
+    "repo": "thebabyhippo303/Nimbus-Lifter",
+    "version": "main @ 3afce85",
+    "commit": "3afce85e80091062fe991789825548c9d95c1408",
+    "tree_sha256": "fd715e95db50805ba08b13de13f712f26b282b7da99d4f6f3de865f0dab344d7"
+  },
+  "sdl3": {
+    "version": "3.4.10",
+    "url": "https://github.com/libsdl-org/SDL/releases/download/release-3.4.10/SDL3-3.4.10.tar.gz",
+    "sha256": "12b34280415ec8418c864408b93d008a20a6530687ee613d60bfbd20411f2785"
+  }
+}

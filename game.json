@@ -1,0 +1,26 @@
+{
+  "title": "Power Rangers Dino Thunder",
+  "slug": "power-rangers-dino-thunder-grue78",
+  "version": "0.1.0",
+  "android_package": "org.nimbusrecomp.powerrangersdinothunder",
+  "games": [
+    {
+      "id": "GRUE78",
+      "title": "Power Rangers Dino Thunder",
+      "console": "gc",
+      "main_dol_sha256": "06f94eea5f8341049ac4d3b3aeb8f74206653458f42c3974b6415ba44d543fe9",
+      "target_fps": 0,
+      "idle": "",
+      "lift": {
+        "folder": "lift",
+        "options": [
+          "--pipeline",
+          "chain",
+          "--opt",
+          "O2"
+        ],
+        "disc_files": []
+      }
+    }
+  ]
+}
